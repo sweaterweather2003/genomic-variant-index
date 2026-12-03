@@ -82,6 +82,14 @@
     .summary { padding: 17px; margin-top: 14px; }
     .summary p { margin: 9px 0 0; color: #d7e1dc; font-size: .86rem; line-height: 1.6; }
     .summary .muted { font-size: .72rem; }
+    .charts { padding: 17px; margin-top: 14px; }
+    .charts-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; }
+    .charts-head p { margin: 7px 0 0; }
+    .charts-select { width: min(360px, 100%); }
+    .chart-figure { margin: 14px 0 0; padding: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: #f7f8f6; }
+    .chart-figure img { display: block; width: 100%; height: auto; }
+    .chart-caption { margin: 10px 0 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+    .chart-error { display: none; margin: 12px 0 0; color: var(--red); font-size: .82rem; }
     .footnote { margin-top: 16px; color: #80928a; font-size: .73rem; line-height: 1.55; }
     .footnote strong { color: #b6c4bd; }
     @media (max-width: 800px) {
@@ -96,6 +104,8 @@
       .method-top select { width: 100%; max-width: none; }
       .form-grid { grid-template-columns: 1fr; }
       .comparison-head { align-items: flex-start; flex-direction: column; }
+      .charts-head { align-items: stretch; flex-direction: column; }
+      .charts-select { width: 100%; }
     }
   </style>
 </head>
@@ -173,6 +183,29 @@
       <div class="muted" id="speedup">—</div>
     </section>
     <section class="panel leaderboard" id="leaderboard"><h2>All methods · engine-measured median</h2><div id="leaderboard-list"></div></section>
+    <section class="panel charts">
+      <div class="charts-head">
+        <div>
+          <h2>Benchmark graphs</h2>
+          <p class="muted">Generated during deployment from the synthetic demo benchmark.</p>
+        </div>
+        <div class="charts-select">
+          <label for="benchmark-chart-select">Choose a graph</label>
+          <select id="benchmark-chart-select">
+            <option value="1_latency_by_query.png">Retrieval latency by query</option>
+            <option value="2_overall_ranking.png">Overall method ranking</option>
+            <option value="3_skew_load_balance.png">Load balance under skew</option>
+            <option value="4_modelled_scaling.png">Modelled parallel scaling</option>
+            <option value="5_throughput.png">Mixed-workload throughput</option>
+          </select>
+        </div>
+      </div>
+      <figure class="chart-figure">
+        <img id="benchmark-chart" src="/benchmark-figures/1_latency_by_query.png" alt="Retrieval latency by query family">
+        <figcaption class="chart-caption" id="benchmark-chart-caption">Lower latency is better. The scaling chart is modelled, not a wall-clock measurement.</figcaption>
+      </figure>
+      <p class="chart-error" id="benchmark-chart-error" role="alert">This benchmark graph could not be loaded.</p>
+    </section>
     <section class="panel summary" id="summary" style="display:none"><h2>Result summary</h2><p id="summary-text"></p><div class="muted" id="summary-source"></div></section>
     <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. For research claims, use the repeated benchmark scripts instead of this UI. Synthetic demo data only; not a clinical tool.</p>
   </main>
@@ -185,6 +218,37 @@
     let startedAt = 0;
     let liveTimer;
     let methodResults = {};
+    const benchmarkChartDetails = {
+      "1_latency_by_query.png": {
+        alt: "Bar chart comparing retrieval latency across query families and methods",
+        caption: "Mean retrieval latency by query family; lower is better. The vertical axis is logarithmic.",
+      },
+      "2_overall_ranking.png": {
+        alt: "Bar chart ranking methods by geometric mean retrieval latency",
+        caption: "Overall ranking by geometric-mean latency across seven query families; lower is better.",
+      },
+      "3_skew_load_balance.png": {
+        alt: "Line chart comparing partition load balance under increasing gene-frequency skew",
+        caption: "Partition straggler factor under synthetic gene-frequency skew; 1.0 is ideal balance.",
+      },
+      "4_modelled_scaling.png": {
+        alt: "Line charts showing modelled query latency at different worker counts",
+        caption: "Modelled scaling from measured per-partition task costs; this is not a wall-clock measurement.",
+      },
+      "5_throughput.png": {
+        alt: "Bar chart comparing mixed-workload queries per second by method",
+        caption: "Queries per second for the benchmark's mixed query workload.",
+      },
+    };
+
+    function updateBenchmarkChart() {
+      const filename = $("benchmark-chart-select").value;
+      const details = benchmarkChartDetails[filename];
+      $("benchmark-chart-error").style.display = "none";
+      $("benchmark-chart").alt = details.alt;
+      $("benchmark-chart-caption").textContent = details.caption;
+      $("benchmark-chart").src = `/benchmark-figures/${encodeURIComponent(filename)}`;
+    }
 
     function showError(message) {
       $("error").textContent = message || "";
@@ -481,6 +545,10 @@
         $("query-json").textContent = JSON.stringify(formQuery(), null, 2);
         $("query-preview").style.display = "block";
       }
+    });
+    $("benchmark-chart-select").addEventListener("change", updateBenchmarkChart);
+    $("benchmark-chart").addEventListener("error", () => {
+      $("benchmark-chart-error").style.display = "block";
     });
     connect();
   </script>

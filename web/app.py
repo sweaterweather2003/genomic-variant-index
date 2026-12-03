@@ -7,7 +7,7 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 
 from web.query import (
@@ -27,10 +27,18 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = Path(__file__).with_name("index.html")
 WORKER_PATH = Path(os.environ.get("QUERY_WORKER", ROOT / "build" / "query_worker"))
 VCF_PATH = Path(os.environ.get("VCF_PATH", ROOT / "data" / "demo.vcf"))
+FIGURES_PATH = ROOT / "results" / "figures"
 THREADS = max(1, int(os.environ.get("WEB_THREADS", "2")))
 DESIGN_P = max(THREADS, int(os.environ.get("DESIGN_P", str(THREADS))))
 PARTITION_FACTOR = max(1, int(os.environ.get("PARTITION_FACTOR", "4")))
 MAX_BODY_CHARS = 2048
+BENCHMARK_FIGURES = {
+    "1_latency_by_query.png",
+    "2_overall_ranking.png",
+    "3_skew_load_balance.png",
+    "4_modelled_scaling.png",
+    "5_throughput.png",
+}
 METHOD_LABELS = {
     "full_scan": "Full scan",
     "bptree": "B+Tree (gene,pos)",
@@ -200,6 +208,16 @@ app = FastAPI(title="Variant Index Lab", lifespan=lifespan)
 @app.get("/")
 async def index():
     return FileResponse(PAGE)
+
+
+@app.get("/benchmark-figures/{filename}")
+async def benchmark_figure(filename: str):
+    if filename not in BENCHMARK_FIGURES:
+        raise HTTPException(status_code=404, detail="Benchmark chart not found")
+    path = FIGURES_PATH / filename
+    if not path.is_file():
+        raise HTTPException(status_code=503, detail="Benchmark chart is unavailable")
+    return FileResponse(path, media_type="image/png")
 
 
 @app.get("/api/metadata")
