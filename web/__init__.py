@@ -1,0 +1,1 @@
+"""Web comparison demo package."""

@@ -1,0 +1,6 @@
+build/
+data/*.vcf
+data/raw/
+data/real/
+__pycache__/
+*.pyc

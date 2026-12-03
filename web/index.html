@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101616">
+  <title>Variant Index Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101616; --panel: #182121; --raised: #202c2b; --line: #344340;
+      --text: #edf5f1; --muted: #9caca5; --mint: #85e1bc; --blue: #a4c5ff;
+      --warning: #edcc82; --red: #ff9a94;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: radial-gradient(ellipse at 82% 1%, rgba(86,145,123,.16), transparent 34rem), var(--bg); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1280px; margin: auto; padding: 32px 22px 56px; }
+    header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
+    .eyebrow { color: var(--mint); font-size: .72rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -.045em; }
+    h2 { margin: 0; font-size: 1rem; }
+    .subtitle { max-width: 720px; margin: 0; color: var(--muted); line-height: 1.55; }
+    .status { display: inline-flex; gap: 8px; align-items: center; padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); white-space: nowrap; font-size: .78rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+    .dot.ready { background: var(--mint); box-shadow: 0 0 12px #85e1bc88; }
+    .panel { border: 1px solid var(--line); border-radius: 14px; background: rgba(24,33,33,.95); box-shadow: 0 14px 40px #0002; }
+    .chat { padding: 18px; margin-bottom: 16px; }
+    .chat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .muted, .hint { color: var(--muted); font-size: .78rem; line-height: 1.5; }
+    .question-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; margin-top: 13px; }
+    input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; outline: none; color: var(--text); background: #111a19; }
+    input:focus, select:focus, textarea:focus { border-color: var(--mint); box-shadow: 0 0 0 3px #85e1bc20; }
+    textarea { min-height: 73px; resize: vertical; }
+    .primary { min-height: 42px; padding: 0 18px; border: 0; border-radius: 8px; color: #102019; background: var(--mint); font-weight: 800; }
+    .primary:hover { background: #a3f0d0; }
+    .primary:disabled { cursor: wait; opacity: .6; }
+    .secondary { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--raised); font-weight: 650; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 12px; }
+    .check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .78rem; }
+    .check input { width: auto; accent-color: var(--mint); }
+    .error { display: none; margin-top: 10px; padding: 10px 12px; border: 1px solid #6f4541; border-radius: 8px; color: var(--red); background: #301f1e; font-size: .82rem; }
+    .query-preview { display: none; margin-top: 12px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #111a19; }
+    .query-preview pre { overflow: auto; margin: 8px 0 0; color: #c9ddd2; font-size: .76rem; white-space: pre-wrap; }
+    .form { display: none; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .form-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .form-run { margin-top: 12px; }
+    label { display: block; margin-bottom: 6px; color: #c8d4ce; font-size: .76rem; font-weight: 650; }
+    select[multiple] { min-height: 90px; }
+    .comparison-head { display: flex; justify-content: space-between; gap: 14px; align-items: center; margin: 16px 0 10px; }
+    .mode-note { color: var(--muted); font-size: .76rem; }
+    .compare { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+    .method-panel { padding: 17px; min-width: 0; }
+    .method-panel.left { border-top: 3px solid var(--blue); }
+    .method-panel.right { border-top: 3px solid var(--mint); }
+    .method-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .method-top select { width: auto; min-width: 190px; max-width: 60%; }
+    .timer { min-height: 48px; margin: 18px 0 4px; font-size: clamp(1.6rem,4vw,2.4rem); font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
+    .unit { margin-left: 5px; color: var(--muted); font-size: .78rem; letter-spacing: 0; }
+    .method-sub { color: var(--muted); font-size: .78rem; }
+    .bar-track { height: 9px; overflow: hidden; margin: 14px 0; border-radius: 999px; background: #0e1514; }
+    .bar { width: 0; height: 100%; border-radius: inherit; background: var(--blue); }
+    .right .bar { background: var(--mint); }
+    .count { margin: 10px 0 14px; font-size: .85rem; }
+    .count strong { font-size: 1.25rem; }
+    .table-wrap { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .72rem; text-align: left; }
+    th { position: sticky; top: 0; z-index: 1; color: var(--muted); background: #202c2b; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid #34434088; white-space: nowrap; }
+    td { color: #d7e1dc; }
+    .empty { padding: 25px 12px; color: var(--muted); text-align: center; font-size: .8rem; }
+    .winner { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 17px; margin-top: 14px; }
+    .winner-badge { color: var(--mint); font-weight: 800; }
+    .leaderboard { display: none; padding: 17px; margin-top: 14px; }
+    .leader-row { display: grid; grid-template-columns: minmax(150px,1.3fr) minmax(80px,2fr) 85px; gap: 10px; align-items: center; margin: 12px 0; font-size: .76rem; }
+    .leader-name { overflow: hidden; color: #c8d4ce; text-overflow: ellipsis; white-space: nowrap; }
+    .leader-track { height: 7px; overflow: hidden; border-radius: 99px; background: #0e1514; }
+    .leader-fill { height: 100%; min-width: 2px; background: var(--blue); }
+    .leader-fill.best { background: var(--mint); }
+    .summary { padding: 17px; margin-top: 14px; }
+    .summary p { margin: 9px 0 0; color: #d7e1dc; font-size: .86rem; line-height: 1.6; }
+    .summary .muted { font-size: .72rem; }
+    .footnote { margin-top: 16px; color: #80928a; font-size: .73rem; line-height: 1.55; }
+    .footnote strong { color: #b6c4bd; }
+    @media (max-width: 800px) {
+      .shell { padding: 24px 14px 40px; }
+      header { flex-direction: column; }
+      .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 600px) {
+      .compare { grid-template-columns: 1fr; }
+      .question-row { grid-template-columns: 1fr; }
+      .method-top { align-items: flex-start; flex-direction: column; }
+      .method-top select { width: 100%; max-width: none; }
+      .form-grid { grid-template-columns: 1fr; }
+      .comparison-head { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Genomic variant index · interactive benchmark</div>
+        <h1>Variant Index Lab</h1>
+        <p class="subtitle">Ask a question, inspect the validated structured query, then compare index methods on the same result set. Retrieval is measured in the C++ engine; network and animation time are not included.</p>
+      </div>
+      <div class="status"><span class="dot" id="status-dot"></span><span id="status-text">Connecting…</span></div>
+    </header>
+
+    <section class="panel chat">
+      <div class="chat-head">
+        <h2>Query the cohort</h2>
+        <span class="muted" id="parser-mode">Waiting for the engine</span>
+      </div>
+      <p class="muted">Try “loss-of-function variants in GENE00001 that are rare and pathogenic”. Set <code>OLLAMA_MODEL</code> to use a local Ollama model; otherwise a small rule-based parser works without a key.</p>
+      <div class="question-row">
+        <textarea id="question" maxlength="2048" placeholder="Ask about a gene, consequence, significance, AF, position, or patient…"></textarea>
+        <button class="primary" id="send">Parse &amp; compare</button>
+      </div>
+      <div class="tools">
+        <button class="secondary" id="toggle-form" type="button">Show structured form</button>
+        <label class="check"><input id="all-methods" type="checkbox"> All methods leaderboard</label>
+        <label class="check"><input id="slow-motion" type="checkbox"> Slow-motion replay (1 ms = 1 s)</label>
+        <span class="muted" id="connection-note"></span>
+      </div>
+      <div class="form" id="form">
+        <div class="form-grid">
+          <div><label for="gene">Gene</label><select id="gene"></select></div>
+          <div><label for="patient">Patient</label><select id="patient"></select></div>
+          <div><label for="af">Maximum AF</label><select id="af">
+            <option value="">No AF filter</option><option value="0.001">≤ 0.001 bucket</option>
+            <option value="0.01">≤ 0.01 bucket</option><option value="0.05">≤ 0.05 bucket</option>
+          </select></div>
+          <div><label for="pos-lo">Position start</label><input id="pos-lo" type="number" min="0"></div>
+          <div><label for="pos-hi">Position end</label><input id="pos-hi" type="number" min="0"></div>
+          <div><label for="cons">Consequences (Ctrl/Cmd-click for several)</label><select id="cons" multiple></select></div>
+          <div><label for="clnsig">Clinical significance</label><select id="clnsig" multiple></select></div>
+        </div>
+        <p class="hint">Leave a field empty to include all values. Position bounds are inclusive.</p>
+        <button class="secondary form-run" id="run-form" type="button">Run structured query</button>
+      </div>
+      <div class="query-preview" id="query-preview"><strong>Validated query · editable below</strong><pre id="query-json"></pre></div>
+      <div class="error" id="error" role="alert"></div>
+    </section>
+
+    <div class="comparison-head">
+      <h2>Serial retrieval comparison</h2>
+      <div class="mode-note" id="timing-note">One warm-up, five repetitions, randomized serial order</div>
+    </div>
+    <section class="compare">
+      <article class="panel method-panel left">
+        <div class="method-top"><h2>Method A · existing</h2><select id="baseline-method" aria-label="Existing index method"></select></div>
+        <div class="timer" id="baseline-time">—<span class="unit">µs</span></div>
+        <div class="method-sub" id="baseline-status">Run a query to measure this method</div>
+        <div class="bar-track"><div class="bar" id="baseline-bar"></div></div>
+        <div class="count"><strong id="baseline-count">—</strong> matching records</div>
+        <div id="baseline-table" class="empty">The first 50 matching records will appear here.</div>
+      </article>
+      <article class="panel method-panel right">
+        <div class="method-top"><h2>Method B · comparison</h2><select id="proposed-method" aria-label="Proposed or hash-partition method"></select></div>
+        <div class="timer" id="proposed-time">—<span class="unit">µs</span></div>
+        <div class="method-sub" id="proposed-status">Run a query to measure this method</div>
+        <div class="bar-track"><div class="bar" id="proposed-bar"></div></div>
+        <div class="count"><strong id="proposed-count">—</strong> matching records</div>
+        <div id="proposed-table" class="empty">The first 50 matching records will appear here.</div>
+      </article>
+    </section>
+    <section class="panel winner">
+      <div><span class="muted">Query winner</span><div class="winner-badge" id="winner">Run a query to start the comparison.</div></div>
+      <div class="muted" id="speedup">—</div>
+    </section>
+    <section class="panel leaderboard" id="leaderboard"><h2>All methods · engine-measured median</h2><div id="leaderboard-list"></div></section>
+    <section class="panel summary" id="summary" style="display:none"><h2>Result summary</h2><p id="summary-text"></p><div class="muted" id="summary-source"></div></section>
+    <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. For research claims, use the repeated benchmark scripts instead of this UI. Synthetic demo data only; not a clinical tool.</p>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const numberFormat = new Intl.NumberFormat();
+    let socket;
+    let metadata;
+    let running = false;
+    let startedAt = 0;
+    let liveTimer;
+    let methodResults = {};
+
+    function showError(message) {
+      $("error").textContent = message || "";
+      $("error").style.display = message ? "block" : "none";
+    }
+
+    function options(select, values, firstLabel) {
+      select.replaceChildren(new Option(firstLabel, ""));
+      for (const item of values) select.add(new Option(item.label, item.value));
+    }
+
+    function fillForm(query) {
+      if (!metadata) return;
+      $("gene").value = query.gene || "";
+      $("patient").value = query.patient === null ? "" : String(query.patient);
+      $("pos-lo").value = query.pos_lo;
+      $("pos-hi").value = query.pos_hi;
+      $("af").value = query.af_max === null ? "" : String(query.af_max);
+      for (const [id, selected] of [["cons", query.cons], ["clnsig", query.clnsig]]) {
+        const wanted = new Set(selected);
+        for (const option of $(id).options) option.selected = wanted.has(option.value);
+      }
+    }
+
+    function formQuery() {
+      const af = $("af").value;
+      return {
+        gene: $("gene").value || null,
+        pos_lo: Number($("pos-lo").value || 0),
+        pos_hi: Number($("pos-hi").value || metadata.position_max),
+        cons: [...$("cons").selectedOptions].map((option) => option.value),
+        clnsig: [...$("clnsig").selectedOptions].map((option) => option.value),
+        af_max: af === "" ? null : Number(af),
+        patient: $("patient").value === "" ? null : Number($("patient").value),
+      };
+    }
+
+    function resetPanels() {
+      methodResults = {};
+      $("baseline-time").innerHTML = '—<span class="unit">µs</span>';
+      $("proposed-time").innerHTML = '—<span class="unit">µs</span>';
+      $("baseline-count").textContent = "—";
+      $("proposed-count").textContent = "—";
+      $("baseline-status").textContent = "Engine is warming and measuring serially…";
+      $("proposed-status").textContent = "Engine is warming and measuring serially…";
+      $("baseline-table").className = $("proposed-table").className = "empty";
+      $("baseline-table").textContent = $("proposed-table").textContent = "Waiting for engine results…";
+      $("baseline-bar").style.width = $("proposed-bar").style.width = "0";
+      $("winner").textContent = "Waiting for both selected methods…";
+      $("speedup").textContent = "Engine measurement in progress";
+      $("summary").style.display = "none";
+      $("leaderboard").style.display = $("all-methods").checked ? "block" : "none";
+      $("leaderboard-list").replaceChildren();
+    }
+
+    function table(rows) {
+      if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No matching records.";
+        return empty;
+      }
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-wrap";
+      const element = document.createElement("table");
+      const columns = [
+        ["Row", "row"], ["Gene", "gene"], ["Position", "position"],
+        ["Patient", "patient_name"], ["Consequence", "consequence"],
+        ["Significance", "significance"], ["AF", "af"],
+      ];
+      const head = document.createElement("thead");
+      const header = document.createElement("tr");
+      for (const [label] of columns) {
+        const cell = document.createElement("th");
+        cell.textContent = label;
+        header.append(cell);
+      }
+      head.append(header);
+      const body = document.createElement("tbody");
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const [, key] of columns) {
+          const cell = document.createElement("td");
+          cell.textContent = key === "af" ? Number(row[key]).toExponential(2) : row[key];
+          tr.append(cell);
+        }
+        body.append(tr);
+      }
+      element.append(head, body);
+      wrapper.append(element);
+      return wrapper;
+    }
+
+    function renderMethod(method) {
+      methodResults[method.method] = method;
+      const baselineId = $("baseline-method").value;
+      const proposedId = $("proposed-method").value;
+      const side = method.side || (method.method === baselineId ? "baseline" : (
+        method.method === proposedId ? "proposed" : "leaderboard"
+      ));
+      if (side === "baseline" || side === "proposed") {
+        const isLeft = side === "baseline";
+        const panel = isLeft ? "baseline" : "proposed";
+        $(`${panel}-time`).innerHTML = `${method.latency_us.toFixed(2)}<span class="unit">µs</span>`;
+        $(`${panel}-count`).textContent = numberFormat.format(method.count);
+        $(`${panel}-status`).textContent = `${method.label} · median of 5 warmed runs`;
+        const target = $(`${panel}-table`);
+        const replacement = table(method.rows);
+        replacement.id = `${panel}-table`;
+        target.replaceWith(replacement);
+      }
+      if ($("all-methods").checked) renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const values = Object.values(methodResults).sort((a, b) => a.latency_us - b.latency_us);
+      if (!values.length) return;
+      const list = $("leaderboard-list");
+      list.replaceChildren();
+      const maximum = Math.max(...values.map((item) => item.latency_us), 0.001);
+      for (const item of values) {
+        const row = document.createElement("div");
+        row.className = "leader-row";
+        const name = document.createElement("div");
+        name.className = "leader-name";
+        name.textContent = item.label;
+        const track = document.createElement("div");
+        track.className = "leader-track";
+        const fill = document.createElement("div");
+        fill.className = `leader-fill${item === values[0] ? " best" : ""}`;
+        fill.style.width = `${Math.max(1.5, 100 * item.latency_us / maximum)}%`;
+        track.append(fill);
+        const time = document.createElement("div");
+        time.textContent = `${item.latency_us.toFixed(2)} µs`;
+        row.append(name, track, time);
+        list.append(row);
+      }
+    }
+
+    function animateBars(leftTime, rightTime) {
+      const scale = $("slow-motion").checked;
+      const left = Math.min(8000, Math.max(120, scale ? leftTime : leftTime / 1000));
+      const right = Math.min(8000, Math.max(120, scale ? rightTime : rightTime / 1000));
+      const maximum = Math.max(left, right);
+      for (const [id, duration] of [["baseline-bar", left], ["proposed-bar", right]]) {
+        const bar = $(id);
+        bar.style.transition = "none";
+        bar.style.width = "0";
+        requestAnimationFrame(() => {
+          bar.style.transition = `width ${duration}ms cubic-bezier(.22,.7,.25,1)`;
+          bar.style.width = `${100 * duration / maximum}%`;
+        });
+      }
+    }
+
+    function sendQuery(useForm) {
+      if (!socket || socket.readyState !== WebSocket.OPEN || running) return;
+      showError("");
+      resetPanels();
+      running = true;
+      startedAt = performance.now();
+      $("send").disabled = true;
+      $("send").textContent = "Querying…";
+      liveTimer = setInterval(() => {
+        const seconds = ((performance.now() - startedAt) / 1000).toFixed(1);
+        for (const id of ["baseline-time", "proposed-time"]) {
+          if ($(id).textContent.startsWith("—")) $(id).innerHTML = `${seconds}<span class="unit">s waiting</span>`;
+        }
+      }, 100);
+      const request = {
+        baseline_method: $("baseline-method").value,
+        proposed_method: $("proposed-method").value,
+        all_methods: $("all-methods").checked,
+      };
+      if (useForm) request.query = formQuery();
+      else {
+        request.question = $("question").value;
+        request.form_query = formQuery();
+      }
+      socket.send(JSON.stringify(request));
+    }
+
+    function initializeMetadata(value) {
+      metadata = value;
+      const genes = value.genes.map((gene) => ({
+        value: gene.name, label: `${gene.name} · ${numberFormat.format(gene.count)} rows`,
+      }));
+      options($("gene"), genes, "Any gene");
+      const patients = value.patients.map((patient) => ({
+        value: patient.id, label: patient.name,
+      }));
+      options($("patient"), patients, "Any patient");
+      options($("cons"), value.consequences.map((name) => ({ value: name, label: name })), "");
+      options($("clnsig"), value.significance.map((name) => ({ value: name, label: name })), "");
+      $("cons").options[0].remove();
+      $("clnsig").options[0].remove();
+      const baselineMethods = value.methods.filter((method) => method.id !== "proposed");
+      options($("baseline-method"), baselineMethods.map((method) => ({
+        value: method.id, label: method.label,
+      })), "");
+      $("baseline-method").add(new Option("Fastest existing (auto)", "fastest"), 1);
+      $("baseline-method").value = "fastest";
+      options($("proposed-method"), [
+        { value: "proposed", label: "Proposed skew-aware index" },
+        { value: "hash", label: "Parallel hash-partition" },
+      ], "");
+      $("proposed-method").value = "proposed";
+      $("pos-lo").value = 0;
+      $("pos-hi").value = value.position_max;
+      $("pos-hi").max = value.position_max;
+      $("status-dot").classList.add("ready");
+      $("status-text").textContent = "Indexes ready";
+      $("parser-mode").textContent = value.llm_enabled
+        ? "Ollama parser · validated against dataset schema"
+        : "Local rule parser · no API key";
+      $("connection-note").textContent = `${numberFormat.format(value.rows)} rows · ${value.timing}`;
+      $("timing-note").textContent = value.timing;
+      $("baseline-method").addEventListener("change", () => {
+        $("baseline-table").replaceWith(Object.assign(document.createElement("div"), {
+          id: "baseline-table", className: "empty", textContent: "Run again to show this method's rows.",
+        }));
+      });
+      $("proposed-method").addEventListener("change", () => {
+        $("proposed-table").replaceWith(Object.assign(document.createElement("div"), {
+          id: "proposed-table", className: "empty", textContent: "Run again to show this method's rows.",
+        }));
+      });
+      $("send").disabled = false;
+    }
+
+    function connect() {
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      socket = new WebSocket(`${protocol}//${location.host}/ws`);
+      socket.onopen = () => { $("status-text").textContent = "Connected · loading indexes"; };
+      socket.onmessage = (event) => {
+        const message = JSON.parse(event.data);
+        if (message.event === "ready") {
+          initializeMetadata(message.metadata);
+          return;
+        }
+        if (message.event === "parsed_query") {
+          fillForm(message.query);
+          $("query-json").textContent = JSON.stringify(message.query, null, 2);
+          $("query-preview").style.display = "block";
+          $("parser-mode").textContent = `Parsed by ${message.source} · adjust filters in the form and compare again`;
+        } else if (message.event === "method_done") {
+          renderMethod(message);
+        } else if (message.event === "winner") {
+          $("winner").textContent = `${message.label} wins`;
+          $("speedup").textContent = `${message.speedup.toFixed(2)}× between selected methods`;
+          $("baseline-status").textContent += " · result checksum verified";
+          $("proposed-status").textContent += " · result checksum verified";
+          animateBars(message.left_time_us, message.right_time_us);
+        } else if (message.event === "summary") {
+          $("summary").style.display = "block";
+          $("summary-text").textContent = message.text;
+          $("summary-source").textContent = `Grounded summary: ${message.source}`;
+        } else if (message.event === "error") {
+          showError(message.message);
+          $("status-text").textContent = "Query error";
+        }
+        if (message.event === "summary" || message.event === "error") {
+          running = false;
+          clearInterval(liveTimer);
+          $("send").disabled = false;
+          $("send").textContent = "Parse & compare";
+          $("status-text").textContent = "Indexes ready";
+        }
+      };
+      socket.onclose = () => {
+        $("status-dot").classList.remove("ready");
+        $("status-text").textContent = "Disconnected · reconnecting";
+        setTimeout(connect, 1500);
+      };
+      socket.onerror = () => { $("status-text").textContent = "WebSocket connection error"; };
+    }
+
+    $("toggle-form").addEventListener("click", () => {
+      const form = $("form");
+      const visible = form.style.display === "block";
+      form.style.display = visible ? "none" : "block";
+      $("toggle-form").textContent = visible ? "Show structured form" : "Hide structured form";
+    });
+    $("send").addEventListener("click", () => sendQuery(false));
+    $("run-form").addEventListener("click", () => sendQuery(true));
+    $("question").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendQuery(false);
+      }
+    });
+    $("form").addEventListener("change", () => {
+      if (metadata) {
+        $("query-json").textContent = JSON.stringify(formQuery(), null, 2);
+        $("query-preview").style.display = "block";
+      }
+    });
+    connect();
+  </script>
+</body>
+</html>

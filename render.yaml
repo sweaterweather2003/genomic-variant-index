@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: genomic-variant-index-demo
+    runtime: docker
+    healthCheckPath: /healthz
+    envVars:
+      - key: WEB_THREADS
+        value: "2"
+      - key: DESIGN_P
+        value: "2"
+      - key: PARTITION_FACTOR
+        value: "4"
