@@ -90,9 +90,9 @@ over WebSocket. The UI can auto-select the fastest existing baseline, choose a p
 Queries are warmed once, then each method is timed five times in randomized serial order; row details and full-result
 aggregates are collected in a separate untimed pass. The local rule-based natural-language parser works without a key;
 set `OLLAMA_URL` and `OLLAMA_MODEL` to use an Ollama model for structured-query parsing and grounded result phrasing.
-The demo uses 50,000 generated rows. The UI also includes a benchmark-graph selector. Docker generates the graphs during
-the image build from the same synthetic demo VCF; this adds benchmark and plotting work to each image build. The
-modelled-scaling graph is a scheduling model, not a measured wall-clock scaling result.
+The demo uses 50,000 generated rows. The UI also includes a benchmark-graph selector. During the Docker image build,
+the benchmark uses the first 10,000 rows of that synthetic VCF to generate charts, while the web service still receives
+the full 50,000-row demo dataset. The modelled-scaling graph is a scheduling model, not a measured wall-clock scaling result.
 
 Run locally where GCC and Python 3 are installed:
 ```bash
@@ -113,8 +113,8 @@ local charts may reflect that file rather than the 50,000-row web-demo VCF.
 Deploy to Render:
 1. Push the repository to a GitHub repository you control.
 2. In Render, choose **New → Blueprint**, select that repository, and deploy its `render.yaml` configuration.
-   Render builds the Docker image, which compiles the worker, generates a fresh synthetic demo dataset, runs the
-   benchmark to create the graph images, and includes those images in the web service.
+   Render builds the Docker image, which compiles the worker, generates a fresh synthetic demo dataset, benchmarks
+   10,000 rows to create the graph images, and includes those images and the full demo dataset in the web service.
 3. Open the Render service URL. The service health endpoint is `/healthz`.
 
 To try the same container locally, install Docker Desktop and run:
