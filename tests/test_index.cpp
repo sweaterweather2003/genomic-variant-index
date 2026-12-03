@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <cstdio>
 #include <random>
 #include <set>
@@ -93,11 +95,25 @@ static void test_directory_routing() {
   require(index.tasks(query).empty(), "directory routed a gene with no rows");
 }
 
+static void test_threadpool_parallel_for_completion() {
+  ThreadPool pool(2);
+  for (int iteration = 0; iteration < 1000; ++iteration) {
+    std::array<std::atomic<int>, 8> counts;
+    for (auto& count : counts) count.store(0);
+    pool.parallel_for((int)counts.size(), [&](int i) {
+      counts[(size_t)i].fetch_add(1);
+    });
+    for (const auto& count : counts)
+      require(count.load() == 1, "parallel_for did not complete each task exactly once");
+  }
+}
+
 int main() {
   try {
     test_insert_matches_bulk_load();
     test_partition_load_bound();
     test_directory_routing();
+    test_threadpool_parallel_for_completion();
     std::puts("C++ index tests passed");
     return 0;
   } catch (const std::exception& error) {

@@ -8,6 +8,7 @@
 // All results are written as CSV into --out (default results/), analysed by scripts/analyze.py
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -49,6 +50,7 @@ static double makespan(std::vector<double> c, int P) {
 }
 
 int main(int argc, char** argv) {
+  setvbuf(stdout, nullptr, _IOLBF, 0);
   Args a;
   for (int i = 1; i < argc; ++i) {
     std::string s = argv[i];
