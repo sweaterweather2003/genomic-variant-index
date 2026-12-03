@@ -2,6 +2,7 @@ services:
   - type: web
     name: genomic-variant-index-demo
     runtime: docker
+    plan: free
     healthCheckPath: /healthz
     envVars:
       - key: WEB_THREADS
