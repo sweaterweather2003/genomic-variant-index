@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "0. Create build folder",
+      "type": "shell",
+      "command": "python",
+      "args": ["-c", "import os; os.makedirs('build', exist_ok=True)"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "silent" }
+    },
+    {
+      "label": "1. Build (release)",
+      "type": "shell",
+      "command": "g++",
+      "args": ["-O3", "-std=c++17", "-Wall", "-Wextra", "-pthread", "src/bench.cpp", "-o", "build/bench"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"],
+      "dependsOn": "0. Create build folder"
+    },
+    {
+      "label": "1b. Build (debug)",
+      "type": "shell",
+      "command": "g++",
+      "args": ["-g", "-O0", "-std=c++17", "-Wall", "-Wextra", "-pthread", "src/bench.cpp", "-o", "build/bench_debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$gcc"],
+      "dependsOn": "0. Create build folder"
+    },
+    {
+      "label": "2. Generate data (1M rows)",
+      "type": "shell",
+      "command": "python",
+      "args": ["scripts/gen_vcf.py", "--out", "data/variants.vcf"],
+      "options": { "cwd": "${workspaceFolder}" }
+    },
+    {
+      "label": "3. Verify correctness",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/bench",
+      "windows": { "command": "${workspaceFolder}/build/bench.exe" },
+      "args": ["--vcf", "data/variants.vcf", "--threads", "4", "--par-threshold", "0", "--verify-only"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "1. Build (release)"
+    },
+    {
+      "label": "4. Run full benchmark (all cores)",
+      "type": "shell",
+      "command": "${workspaceFolder}/build/bench",
+      "windows": { "command": "${workspaceFolder}/build/bench.exe" },
+      "args": ["--vcf", "data/variants.vcf", "--out", "results"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "dependsOn": "1. Build (release)"
+    },
+    {
+      "label": "5. Analyze + make charts",
+      "type": "shell",
+      "command": "python",
+      "args": ["scripts/analyze.py"],
+      "options": { "cwd": "${workspaceFolder}" }
+    }
+  ]
+}

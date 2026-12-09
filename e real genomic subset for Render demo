@@ -1,0 +1,543 @@
+[1mdiff --git a/Dockerfile b/Dockerfile[m
+[1mindex 6c37085..c90d4f7 100644[m
+[1m--- a/Dockerfile[m
+[1m+++ b/Dockerfile[m
+[36m@@ -1,36 +1,91 @@[m
+[31m-FROM python:3.12-slim AS build[m
+[32m+[m[32mFROM eclipse-temurin:21-jdk-jammy AS build[m
+ [m
+[31m-RUN apt-get update \[m
+[31m-    && apt-get install -y --no-install-recommends g++ \[m
+[32m+[m[32mENV DEBIAN_FRONTEND=noninteractive[m
+[32m+[m[32mWORKDIR /app[m
+[32m+[m
+[32m+[m[32mRUN apt-get update && apt-get install -y --no-install-recommends \[m
+[32m+[m[32m    bcftools \[m
+[32m+[m[32m    build-essential \[m
+[32m+[m[32m    ca-certificates \[m
+[32m+[m[32m    curl \[m
+[32m+[m[32m    python3 \[m
+[32m+[m[32m    python3-pip \[m
+[32m+[m[32m    python3-venv \[m
+[32m+[m[32m    tabix \[m
+[32m+[m[32m    unzip \[m
+     && rm -rf /var/lib/apt/lists/*[m
+ [m
+[31m-WORKDIR /app[m
+[32m+[m[32mRUN python3 -m venv /opt/venv[m
+[32m+[m[32mENV PATH="/opt/venv/bin:${PATH}"[m
+ RUN pip install --no-cache-dir numpy pandas matplotlib[m
+[32m+[m
+[32m+[m[32mCOPY scripts/ scripts/[m
+ COPY src/ src/[m
+[31m-COPY scripts/gen_demo_vcf.py scripts/gen_demo_vcf.py[m
+[31m-COPY scripts/analyze.py scripts/analyze.py[m
+[31m-RUN mkdir -p build data results \[m
+[31m-    && g++ -O3 -std=c++17 -Wall -Wextra -pthread src/web_query.cpp -o build/query_worker \[m
+[31m-    && g++ -O3 -std=c++17 -Wall -Wextra -pthread src/bench.cpp -o build/bench \[m
+[31m-    && python3 scripts/gen_demo_vcf.py --rows 50000 --patients 500 --genes 256 --out data/demo.vcf \[m
+[31m-    && ./build/bench --vcf data/demo.vcf --out results --threads 2 --design-p 2 --k 4 --par-threshold 0 --max-rows 10000 \[m
+[31m-    && python3 scripts/analyze.py results[m
+[31m-[m
+[31m-FROM python:3.12-slim[m
+[31m-[m
+[31m-RUN apt-get update \[m
+[31m-    && apt-get install -y --no-install-recommends libstdc++6 \[m
+[31m-    && rm -rf /var/lib/apt/lists/*[m
+[32m+[m[32mCOPY web/ web/[m
+[32m+[m
+[32m+[m[32mRUN mkdir -p data/raw data/real data results build /opt/snpEff \[m
+[32m+[m[32m    && curl -fsSL --retry 3 \[m
+[32m+[m[32m       'https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000G_2504_high_coverage/working/20201028_3202_phased/CCDG_14151_B01_GRM_WGS_2020-08-05_chr22.filtered.shapeit2-duohmm-phased.vcf.gz' \[m
+[32m+[m[32m       -o /tmp/chr22.vcf.gz \[m
+[32m+[m[32m    && curl -fsSL --retry 3 \[m
+[32m+[m[32m       'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261129.vcf.gz' \[m
+[32m+[m[32m       -o /tmp/clinvar.vcf.gz \[m
+[32m+[m[32m    && curl -fsSL --retry 3 \[m
+[32m+[m[32m       'https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar_20261129.vcf.gz.tbi' \[m
+[32m+[m[32m       -o /tmp/clinvar.vcf.gz.tbi \[m
+[32m+[m[32m    && curl -fsSL --retry 3 \[m
+[32m+[m[32m       'https://snpeff-public.s3.amazonaws.com/versions/snpEff_v5_4c_core.zip' \[m
+[32m+[m[32m       -o /tmp/snpEff.zip \[m
+[32m+[m[32m    && unzip -q /tmp/snpEff.zip -d /opt \[m
+[32m+[m[32m    && test -f /opt/snpEff/snpEff.jar \[m
+[32m+[m[32m    && sed -i 's|^data.dir = .*|data.dir = /opt/snpEff/data/|' /opt/snpEff/snpEff.config \[m
+[32m+[m[32m    && grep -q '^data.dir = /opt/snpEff/data/$' /opt/snpEff/snpEff.config \[m
+[32m+[m[32m    && java -jar /opt/snpEff/snpEff.jar download -c /opt/snpEff/snpEff.config GRCh38.p14 \[m
+[32m+[m[32m    && printf '22\tchr22\n' > /tmp/clinvar-chrom-map.txt \[m
+[32m+[m[32m    && CLINVAR_VCF=/tmp/clinvar.vcf.gz \[m
+[32m+[m[32m       CLINVAR_CHROM_MAP=/tmp/clinvar-chrom-map.txt \[m
+[32m+[m[32m       CLINVAR_RELEASE=20261129 \[m
+[32m+[m[32m       SNPEFF_DB=GRCh38.p14 \[m
+[32m+[m[32m       SNPEFF_JAR=/opt/snpEff/snpEff.jar \[m
+[32m+[m[32m       SNPEFF_CONFIG=/opt/snpEff/snpEff.config \[m
+[32m+[m[32m       SAMPLE_COUNT=500 \[m
+[32m+[m[32m       SAMPLE_SEED=42 \[m
+[32m+[m[32m       bash scripts/prepare_real_data.sh /tmp/chr22.vcf.gz data/real \[m
+[32m+[m[32m    && python scripts/sample_flat_vcf.py data/real/real_flat.vcf data/demo.vcf \[m
+[32m+[m[32m       --max-rows 50000 --seed 42 --summary data/demo_metadata.txt \[m
+[32m+[m[32m    && grep -qx 'sampled_patients=500' data/demo_metadata.txt \[m
+[32m+[m[32m    && grep -qx 'sampled_rows=50000' data/demo_metadata.txt \[m
+[32m+[m[32m    && g++ -O3 -std=c++17 -Wall -Wextra -Wpedantic -pthread src/web_query.cpp \[m
+[32m+[m[32m       -o build/query_worker \[m
+[32m+[m[32m    && g++ -O3 -std=c++17 -Wall -Wextra -Wpedantic -pthread src/bench.cpp \[m
+[32m+[m[32m       -o build/bench \[m
+[32m+[m[32m    && ./build/bench --vcf data/demo.vcf --out results \[m
+[32m+[m[32m       --max-rows 10000 --threads 2 --design-p 2 --k 4 --par-threshold 0 \[m
+[32m+[m[32m    && python scripts/analyze.py results \[m
+[32m+[m[32m    && rm -rf /tmp/chr22.vcf.gz /tmp/clinvar.vcf.gz /tmp/clinvar.vcf.gz.tbi \[m
+[32m+[m[32m       /tmp/snpEff.zip /opt/snpEff/data[m
+ [m
+[32m+[m[32mFROM python:3.12-slim AS runtime[m
+[32m+[m
+[32m+[m[32mENV PYTHONDONTWRITEBYTECODE=1 \[m
+[32m+[m[32m    PYTHONUNBUFFERED=1 \[m
+[32m+[m[32m    VCF_PATH=/app/data/demo.vcf \[m
+[32m+[m[32m    QUERY_WORKER=/app/build/query_worker \[m
+[32m+[m[32m    PORT=10000[m
+ WORKDIR /app[m
+[32m+[m
+[32m+[m[32mRUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 \[m
+[32m+[m[32m    && rm -rf /var/lib/apt/lists/*[m
+[32m+[m
+ RUN pip install --no-cache-dir 'fastapi>=0.110,<1' 'uvicorn[standard]>=0.29,<1'[m
+[32m+[m
+[32m+[m[32mCOPY web/ web/[m
+ COPY --from=build /app/build/query_worker build/query_worker[m
+ COPY --from=build /app/data/demo.vcf data/demo.vcf[m
+[31m-COPY --from=build /app/results/figures/ results/figures/[m
+[31m-COPY web/ web/[m
+[32m+[m[32mCOPY --from=build /app/data/demo_metadata.txt data/demo_metadata.txt[m
+[32m+[m[32mCOPY --from=build /app/data/real/metadata.txt data/real_metadata.txt[m
+[32m+[m[32mCOPY --from=build /app/data/real/selected_samples.txt data/selected_samples.txt[m
+[32m+[m[32mCOPY --from=build /app/results/ results/[m
+ [m
+[31m-ENV PORT=10000[m
+[31m-ENV WEB_THREADS=2[m
+[31m-ENV DESIGN_P=2[m
+ EXPOSE 10000[m
+ CMD ["sh", "-c", "uvicorn web.app:app --host 0.0.0.0 --port ${PORT:-10000}"][m
+[1mdiff --git a/README.md b/README.md[m
+[1mindex 5c80927..52e69ab 100644[m
+[1m--- a/README.md[m
+[1m+++ b/README.md[m
+[36m@@ -43,7 +43,7 @@[m [mgenomic-variant-index/[m
+ │   └── run_all.sh            one-shot pipeline[m
+ ├── tests/                    partition bound, B+Tree equivalence, routing, VCF flattening[m
+ ├── web/                      FastAPI/WebSocket API, grounded parser, responsive comparison UI[m
+[31m-├── Dockerfile                self-contained synthetic-data web service image[m
+[32m+[m[32m├── Dockerfile                web service image with a real, sampled 1000 Genomes chr22 dataset[m
+ ├── docs/RESEARCH_PAPERS.md   reading list + where to get the papers[m
+ ├── data/                     generated VCF (not committed)[m
+ ├── results/                  CSVs, summary.md, figures/*.png  (from the run reported below)[m
+[36m@@ -90,9 +90,12 @@[m [mover WebSocket. The UI can auto-select the fastest existing baseline, choose a p[m
+ Queries are warmed once, then each method is timed five times in randomized serial order; row details and full-result[m
+ aggregates are collected in a separate untimed pass. The local rule-based natural-language parser works without a key;[m
+ set `OLLAMA_URL` and `OLLAMA_MODEL` to use an Ollama model for structured-query parsing and grounded result phrasing.[m
+[31m-The demo uses 50,000 generated rows. The UI also includes a benchmark-graph selector. During the Docker image build,[m
+[31m-the benchmark uses the first 10,000 rows of that synthetic VCF to generate charts, while the web service still receives[m
+[31m-the full 50,000-row demo dataset. The modelled-scaling graph is a scheduling model, not a measured wall-clock scaling result.[m
+[32m+[m[32mThe local demo can use generated data, but the Render image prepares a deterministic subset of public 1000 Genomes[m
+[32m+[m[32mhigh-coverage chr22 data: 500 selected samples (seed 42), annotated with SnpEff GRCh38.p14 and ClinVar, then capped at[m
+[32m+[m[32m50,000 carrier-variant rows with balanced per-sample representation. The web service queries that capped real-data file.[m
+[32m+[m[32mDeployment charts are benchmarked using at most the first 10,000 rows of that file. The skew-sweep graph uses a synthetic[m
+[32m+[m[32mworkload, and the modelled-scaling graph is a scheduling model rather than a wall-clock measurement. Render timings are[m
+[32m+[m[32millustrative, not paper results.[m
+ [m
+ Run locally where GCC and Python 3 are installed:[m
+ ```bash[m
+[36m@@ -113,8 +116,10 @@[m [mlocal charts may reflect that file rather than the 50,000-row web-demo VCF.[m
+ Deploy to Render:[m
+ 1. Push the repository to a GitHub repository you control.[m
+ 2. In Render, choose **New → Blueprint**, select that repository, and deploy its `render.yaml` configuration.[m
+[31m-   Render builds the Docker image, which compiles the worker, generates a fresh synthetic demo dataset, benchmarks[m
+[31m-   10,000 rows to create the graph images, and includes those images and the full demo dataset in the web service.[m
+[32m+[m[32m   Render builds the Docker image, downloads the public chr22 and ClinVar files plus SnpEff GRCh38.p14, prepares the[m
+[32m+[m[32m   500-sample subset, and generates benchmark charts. This adds substantial build time and memory/disk use; a Free-plan[m
+[32m+[m[32m   build may time out or run out of resources. The final service image contains the capped 50,000-row subset and charts,[m
+[32m+[m[32m   not the raw VCF or annotation database.[m
+ 3. Open the Render service URL. The service health endpoint is `/healthz`.[m
+ [m
+ To try the same container locally, install Docker Desktop and run:[m
+[36m@@ -126,8 +131,8 @@[m [mdocker run --rm -p 10000:10000 genomic-variant-index-demo[m
+ For local Ollama parsing and result phrasing, start Ollama and configure `OLLAMA_URL` and `OLLAMA_MODEL` before `make web`.[m
+ Without those variables the structured form and local parser work normally. The generated answer is grounded in the[m
+ engine's full-result aggregates plus the displayed rows; it does not consult an external genomic knowledge/vector store.[m
+[31m-Such a knowledge RAG layer is a separate optional feature, not part of the index timing comparison. Use synthetic data[m
+[31m-for public deployments—never put identifiable genomic or patient data in a public demo.[m
+[32m+[m[32mSuch a knowledge RAG layer is a separate optional feature, not part of the index timing comparison. Only use public or[m
+[32m+[m[32mappropriately de-identified genomic data in public deployments.[m
+ [m
+ ## 2a. Running in VS Code (Windows / macOS / Linux)[m
+ [m
+[36m@@ -149,7 +154,8 @@[m [mNumbers will differ a little from the tables below on your machine (different CP[m
+ ```bash[m
+ # Requires bcftools (with +fill-tags), bgzip, Java, a matching SnpEff database,[m
+ # and an indexed ClinVar VCF for the same genome build.[m
+[31m-CLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.105 SNPEFF_JAR=/path/snpEff.jar \[m
+[32m+[m[32mCLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.p14 \[m
+[32m+[m[32m  SNPEFF_JAR=/path/snpEff.jar SNPEFF_CONFIG=/path/snpEff.config \[m
+   bash scripts/prepare_real_data.sh [input.vcf[.gz]] [output-dir][m
+ ./build/bench --vcf data/real/real_flat.vcf[m
+ ```[m
+[1mdiff --git a/scripts/prepare_real_data.sh b/scripts/prepare_real_data.sh[m
+[1mindex 98476ff..e8d9d18 100644[m
+[1m--- a/scripts/prepare_real_data.sh[m
+[1m+++ b/scripts/prepare_real_data.sh[m
+[36m@@ -1,7 +1,8 @@[m
+ #!/usr/bin/env bash[m
+ # Reproducible sample -> AF -> SnpEff -> ClinVar -> flattened VCF pipeline.[m
+[31m-# Usage: CLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.105 \[m
+[31m-#        SNPEFF_JAR=/path/snpEff.jar bash scripts/prepare_real_data.sh [input.vcf[.gz]] [output-dir][m
+[32m+[m[32m# Usage: CLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.p14 \[m
+[32m+[m[32m#        SNPEFF_JAR=/path/snpEff.jar SNPEFF_CONFIG=/path/snpEff.config \[m
+[32m+[m[32m#        bash scripts/prepare_real_data.sh [input.vcf[.gz]] [output-dir][m
+ set -euo pipefail[m
+ cd "$(dirname "$0")/.."[m
+ [m
+[36m@@ -12,6 +13,9 @@[m [mSAMPLE_SEED=${SAMPLE_SEED:-42}[m
+ CLINVAR_VCF=${CLINVAR_VCF:?Set CLINVAR_VCF to an indexed ClinVar VCF matching the input genome build}[m
+ SNPEFF_DB=${SNPEFF_DB:?Set SNPEFF_DB to the SnpEff database matching the input genome build}[m
+ SNPEFF_JAR=${SNPEFF_JAR:-}[m
+[32m+[m[32mSNPEFF_CONFIG=${SNPEFF_CONFIG:-}[m
+[32m+[m[32mCLINVAR_CHROM_MAP=${CLINVAR_CHROM_MAP:-}[m
+[32m+[m[32mCLINVAR_RELEASE=${CLINVAR_RELEASE:-unspecified}[m
+ [m
+ for tool in bcftools bgzip java python3; do[m
+   command -v "$tool" >/dev/null 2>&1 || { echo "Required tool not found: $tool" >&2; exit 1; }[m
+[36m@@ -22,6 +26,14 @@[m [melif [[ ! -f "$SNPEFF_JAR" ]]; then[m
+   echo "SnpEff JAR not found: $SNPEFF_JAR" >&2[m
+   exit 1[m
+ fi[m
+[32m+[m[32mif [[ -n "$SNPEFF_CONFIG" && ! -f "$SNPEFF_CONFIG" ]]; then[m
+[32m+[m[32m  echo "SnpEff config not found: $SNPEFF_CONFIG" >&2[m
+[32m+[m[32m  exit 1[m
+[32m+[m[32mfi[m
+[32m+[m[32mif [[ -n "$CLINVAR_CHROM_MAP" && ! -f "$CLINVAR_CHROM_MAP" ]]; then[m
+[32m+[m[32m  echo "ClinVar chromosome map not found: $CLINVAR_CHROM_MAP" >&2[m
+[32m+[m[32m  exit 1[m
+[32m+[m[32mfi[m
+ [[ -f "$INPUT" ]] || { echo "Input VCF not found: $INPUT" >&2; exit 1; }[m
+ [[ -f "$CLINVAR_VCF" ]] || { echo "ClinVar VCF not found: $CLINVAR_VCF" >&2; exit 1; }[m
+ [[ -f "${CLINVAR_VCF}.tbi" || -f "${CLINVAR_VCF}.csi" ]] || {[m
+[36m@@ -54,15 +66,32 @@[m [mbcftools view -S "$WORK/samples.txt" -Ou "$INPUT" \[m
+ [m
+ echo "Annotating with SnpEff database $SNPEFF_DB"[m
+ if [[ -n "$SNPEFF_JAR" ]]; then[m
+[31m-  java -jar "$SNPEFF_JAR" -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[31m-    | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  if [[ -n "$SNPEFF_CONFIG" ]]; then[m
+[32m+[m[32m    java -jar "$SNPEFF_JAR" -c "$SNPEFF_CONFIG" -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[32m+[m[32m      | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  else[m
+[32m+[m[32m    java -jar "$SNPEFF_JAR" -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[32m+[m[32m      | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  fi[m
+ else[m
+[31m-  snpEff -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[31m-    | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  if [[ -n "$SNPEFF_CONFIG" ]]; then[m
+[32m+[m[32m    snpEff -c "$SNPEFF_CONFIG" -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[32m+[m[32m      | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  else[m
+[32m+[m[32m    snpEff -noStats "$SNPEFF_DB" "$WORK/cohort_af.vcf.gz" \[m
+[32m+[m[32m      | bgzip -c > "$WORK/snpeff.vcf.gz"[m
+[32m+[m[32m  fi[m
+ fi[m
+ [m
+ echo "Adding ClinVar significance annotations"[m
+[31m-bcftools annotate -a "$CLINVAR_VCF" \[m
+[32m+[m[32mCLINVAR_ANNOTATION_VCF=$CLINVAR_VCF[m
+[32m+[m[32mif [[ -n "$CLINVAR_CHROM_MAP" ]]; then[m
+[32m+[m[32m  bcftools annotate --rename-chrs "$CLINVAR_CHROM_MAP" -Oz \[m
+[32m+[m[32m    -o "$WORK/clinvar_renamed.vcf.gz" "$CLINVAR_VCF"[m
+[32m+[m[32m  bcftools index -t "$WORK/clinvar_renamed.vcf.gz"[m
+[32m+[m[32m  CLINVAR_ANNOTATION_VCF="$WORK/clinvar_renamed.vcf.gz"[m
+[32m+[m[32mfi[m
+[32m+[m[32mbcftools annotate -a "$CLINVAR_ANNOTATION_VCF" \[m
+   -c CHROM,POS,REF,ALT,INFO/CLNSIG -Oz \[m
+   -o "$WORK/annotated.vcf.gz" "$WORK/snpeff.vcf.gz"[m
+ bcftools index -t "$WORK/annotated.vcf.gz"[m
+[36m@@ -70,9 +99,18 @@[m [mbcftools index -t "$WORK/annotated.vcf.gz"[m
+ echo "Flattening carrier genotypes and per-ALT annotations"[m
+ python3 scripts/flatten_vcf.py "$WORK/annotated.vcf.gz" > "$WORK/real_flat.vcf"[m
+ cp "$WORK/samples.txt" "$WORK/selected_samples.txt"[m
+[32m+[m[32mif [[ -n "$SNPEFF_JAR" ]]; then[m
+[32m+[m[32m  SNPEFF_VERSION=$(java -jar "$SNPEFF_JAR" -version 2>&1 | head -n 1)[m
+[32m+[m[32melse[m
+[32m+[m[32m  SNPEFF_VERSION=$(snpEff -version 2>&1 | head -n 1)[m
+[32m+[m[32mfi[m
+ {[m
+[31m-  printf 'input=%s\nclinvar=%s\nsnpeff_database=%s\nsample_count=%s\nsample_seed=%s\n' \[m
+[31m-    "$INPUT" "$CLINVAR_VCF" "$SNPEFF_DB" "$SAMPLE_COUNT" "$SAMPLE_SEED"[m
+[32m+[m[32m  printf 'input=%s\nclinvar=%s\nclinvar_release=%s\nsnpeff_database=%s\nsnpeff_version=%s\nsample_count=%s\nsample_seed=%s\n' \[m
+[32m+[m[32m    "$INPUT" "$CLINVAR_VCF" "$CLINVAR_RELEASE" "$SNPEFF_DB" "$SNPEFF_VERSION" \[m
+[32m+[m[32m    "$SAMPLE_COUNT" "$SAMPLE_SEED"[m
+[32m+[m[32m  if [[ -n "$CLINVAR_CHROM_MAP" ]]; then[m
+[32m+[m[32m    printf 'clinvar_chromosome_map=%s\n' "$CLINVAR_CHROM_MAP"[m
+[32m+[m[32m  fi[m
+   bcftools --version > "$WORK/bcftools_version.txt"[m
+   IFS= read -r version < "$WORK/bcftools_version.txt"[m
+   printf '%s\n' "$version"[m
+[1mdiff --git a/scripts/sample_flat_vcf.py b/scripts/sample_flat_vcf.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..cf01310[m
+[1m--- /dev/null[m
+[1m+++ b/scripts/sample_flat_vcf.py[m
+[36m@@ -0,0 +1,131 @@[m
+[32m+[m[32m#!/usr/bin/env python3[m
+[32m+[m[32m"""Create a deterministic, patient-stratified sample from a flattened VCF."""[m
+[32m+[m[32mimport argparse[m
+[32m+[m[32mimport random[m
+[32m+[m[32mimport sys[m
+[32m+[m[32mfrom collections import Counter[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _allocate_quotas(counts, limit):[m
+[32m+[m[32m    patients = sorted(counts)[m
+[32m+[m[32m    target = min(limit, sum(counts.values()))[m
+[32m+[m[32m    base, remainder = divmod(target, len(patients))[m
+[32m+[m[32m    quotas = {[m
+[32m+[m[32m        patient: min(counts[patient], base + (index < remainder))[m
+[32m+[m[32m        for index, patient in enumerate(patients)[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    remaining = target - sum(quotas.values())[m
+[32m+[m[32m    while remaining:[m
+[32m+[m[32m        progress = False[m
+[32m+[m[32m        for patient in patients:[m
+[32m+[m[32m            if quotas[patient] < counts[patient]:[m
+[32m+[m[32m                quotas[patient] += 1[m
+[32m+[m[32m                remaining -= 1[m
+[32m+[m[32m                progress = True[m
+[32m+[m[32m                if not remaining:[m
+[32m+[m[32m                    break[m
+[32m+[m[32m        if not progress:[m
+[32m+[m[32m            raise RuntimeError("Could not allocate all sampled rows")[m
+[32m+[m[32m    return quotas, target[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef sample_flat_vcf(source_path, target_path, limit=50000, seed=42, summary_path=None):[m
+[32m+[m[32m    counts = Counter()[m
+[32m+[m[32m    headers = [][m
+[32m+[m[32m    has_column_header = False[m
+[32m+[m[32m    with open(source_path, encoding="utf-8") as source:[m
+[32m+[m[32m        for line_number, line in enumerate(source, 1):[m
+[32m+[m[32m            if line.startswith("#"):[m
+[32m+[m[32m                headers.append(line)[m
+[32m+[m[32m                has_column_header = has_column_header or line.startswith("#CHROM\t")[m
+[32m+[m[32m                continue[m
+[32m+[m[32m            fields = line.rstrip("\r\n").split("\t")[m
+[32m+[m[32m            if len(fields) != 9:[m
+[32m+[m[32m                raise ValueError(f"{source_path}:{line_number}: expected 9 VCF columns")[m
+[32m+[m[32m            counts[fields[8]] += 1[m
+[32m+[m
+[32m+[m[32m    if not has_column_header:[m
+[32m+[m[32m        raise ValueError(f"{source_path}: missing #CHROM header")[m
+[32m+[m[32m    if not counts:[m
+[32m+[m[32m        raise ValueError(f"{source_path}: contains no data rows")[m
+[32m+[m
+[32m+[m[32m    quotas, target = _allocate_quotas(counts, limit)[m
+[32m+[m[32m    reservoirs = {patient: [] for patient, quota in quotas.items() if quota}[m
+[32m+[m[32m    seen = Counter()[m
+[32m+[m[32m    rng = random.Random(seed)[m
+[32m+[m[32m    row_number = 0[m
+[32m+[m[32m    with open(source_path, encoding="utf-8") as source:[m
+[32m+[m[32m        for line in source:[m
+[32m+[m[32m            if line.startswith("#"):[m
+[32m+[m[32m                continue[m
+[32m+[m[32m            row_number += 1[m
+[32m+[m[32m            patient = line.rstrip("\r\n").split("\t")[8][m
+[32m+[m[32m            quota = quotas[patient][m
+[32m+[m[32m            if not quota:[m
+[32m+[m[32m                continue[m
+[32m+[m[32m            seen[patient] += 1[m
+[32m+[m[32m            reservoir = reservoirs[patient][m
+[32m+[m[32m            item = (row_number, line)[m
+[32m+[m[32m            if len(reservoir) < quota:[m
+[32m+[m[32m                reservoir.append(item)[m
+[32m+[m[32m            else:[m
+[32m+[m[32m                index = rng.randrange(seen[patient])[m
+[32m+[m[32m                if index < quota:[m
+[32m+[m[32m                    reservoir[index] = item[m
+[32m+[m
+[32m+[m[32m    selected = sorted([m
+[32m+[m[32m        (item for reservoir in reservoirs.values() for item in reservoir),[m
+[32m+[m[32m        key=lambda item: item[0],[m
+[32m+[m[32m    )[m
+[32m+[m[32m    if len(selected) != target:[m
+[32m+[m[32m        raise RuntimeError(f"Sampled {len(selected)} rows; expected {target}")[m
+[32m+[m
+[32m+[m[32m    with open(target_path, "w", encoding="utf-8", newline="") as target_file:[m
+[32m+[m[32m        for header in headers:[m
+[32m+[m[32m            if header.startswith("#CHROM\t"):[m
+[32m+[m[32m                target_file.write("##demo_subset_method=per_patient_reservoir\n")[m
+[32m+[m[32m                target_file.write(f"##demo_subset_limit={limit}\n")[m
+[32m+[m[32m                target_file.write(f"##demo_subset_seed={seed}\n")[m
+[32m+[m[32m            target_file.write(header)[m
+[32m+[m[32m        for _, line in selected:[m
+[32m+[m[32m            target_file.write(line)[m
+[32m+[m
+[32m+[m[32m    if summary_path:[m
+[32m+[m[32m        with open(summary_path, "w", encoding="utf-8") as summary:[m
+[32m+[m[32m            summary.write("dataset=1000_genomes_chr22\n")[m
+[32m+[m[32m            summary.write(f"source_rows={sum(counts.values())}\n")[m
+[32m+[m[32m            summary.write(f"source_patients={len(counts)}\n")[m
+[32m+[m[32m            summary.write(f"sampled_rows={target}\n")[m
+[32m+[m[32m            summary.write(f"sampled_patients={len(reservoirs)}\n")[m
+[32m+[m[32m            summary.write(f"row_limit={limit}\n")[m
+[32m+[m[32m            summary.write(f"sampling=per_patient_reservoir\nseed={seed}\n")[m
+[32m+[m
+[32m+[m[32m    return target, len(reservoirs)[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef main():[m
+[32m+[m[32m    parser = argparse.ArgumentParser(description=__doc__)[m
+[32m+[m[32m    parser.add_argument("input", help="flattened VCF to sample")[m
+[32m+[m[32m    parser.add_argument("output", help="sampled flattened VCF destination")[m
+[32m+[m[32m    parser.add_argument("--max-rows", type=int, default=50000)[m
+[32m+[m[32m    parser.add_argument("--seed", type=int, default=42)[m
+[32m+[m[32m    parser.add_argument("--summary", help="optional key-value summary output")[m
+[32m+[m[32m    args = parser.parse_args()[m
+[32m+[m[32m    if args.max_rows < 1:[m
+[32m+[m[32m        parser.error("--max-rows must be positive")[m
+[32m+[m[32m    if args.seed < 0:[m
+[32m+[m[32m        parser.error("--seed must be non-negative")[m
+[32m+[m
+[32m+[m[32m    rows, patients = sample_flat_vcf([m
+[32m+[m[32m        args.input, args.output, args.max_rows, args.seed, args.summary[m
+[32m+[m[32m    )[m
+[32m+[m[32m    print(f"Wrote {rows:,} sampled rows from {patients:,} patients to {args.output}")[m
+[32m+[m
+[32m+[m
+[32m+[m[32mif __name__ == "__main__":[m
+[32m+[m[32m    try:[m
+[32m+[m[32m        main()[m
+[32m+[m[32m    except (OSError, ValueError, RuntimeError) as error:[m
+[32m+[m[32m        print(f"Error: {error}", file=sys.stderr)[m
+[32m+[m[32m        sys.exit(1)[m
+[1mdiff --git a/tests/test_sample_flat_vcf.py b/tests/test_sample_flat_vcf.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..e2d1124[m
+[1m--- /dev/null[m
+[1m+++ b/tests/test_sample_flat_vcf.py[m
+[36m@@ -0,0 +1,68 @@[m
+[32m+[m[32mimport subprocess[m
+[32m+[m[32mimport sys[m
+[32m+[m[32mimport tempfile[m
+[32m+[m[32mimport unittest[m
+[32m+[m[32mfrom pathlib import Path[m
+[32m+[m
+[32m+[m
+[32m+[m[32mROOT = Path(__file__).resolve().parents[1][m
+[32m+[m[32mSCRIPT = ROOT / "scripts" / "sample_flat_vcf.py"[m
+[32m+[m
+[32m+[m
+[32m+[m[32mclass SampleFlatVcfTests(unittest.TestCase):[m
+[32m+[m[32m    def _run_sampler(self, source_text, max_rows, seed=42):[m
+[32m+[m[32m        with tempfile.TemporaryDirectory() as directory:[m
+[32m+[m[32m            source = Path(directory) / "input.vcf"[m
+[32m+[m[32m            target = Path(directory) / "sample.vcf"[m
+[32m+[m[32m            source.write_text(source_text, encoding="utf-8")[m
+[32m+[m[32m            result = subprocess.run([m
+[32m+[m[32m                [[m
+[32m+[m[32m                    sys.executable, str(SCRIPT), str(source), str(target),[m
+[32m+[m[32m                    "--max-rows", str(max_rows), "--seed", str(seed),[m
+[32m+[m[32m                ],[m
+[32m+[m[32m                check=True, capture_output=True, text=True,[m
+[32m+[m[32m            )[m
+[32m+[m[32m            return target.read_text(encoding="utf-8"), result.stdout[m
+[32m+[m
+[32m+[m[32m    def test_caps_rows_with_balanced_patient_representation(self):[m
+[32m+[m[32m        rows = [[m
+[32m+[m[32m            f"chr22\t{i}\t.\tA\tG\t50\tPASS\tGENE=G{i};CSQ=missense_variant;CLNSIG=Benign;AF=0.1\tP{patient}\n"[m
+[32m+[m[32m            for patient, total in (("1", 20), ("2", 12), ("3", 8))[m
+[32m+[m[32m            for i in range(1, total + 1)[m
+[32m+[m[32m        ][m
+[32m+[m[32m        source = ([m
+[32m+[m[32m            "##fileformat=VCFv4.2\n"[m
+[32m+[m[32m            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tSAMPLE\n"[m
+[32m+[m[32m            + "".join(rows)[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        sampled, output = self._run_sampler(source, max_rows=12)[m
+[32m+[m[32m        data_rows = [line for line in sampled.splitlines() if not line.startswith("#")][m
+[32m+[m[32m        by_patient = {}[m
+[32m+[m[32m        for line in data_rows:[m
+[32m+[m[32m            patient = line.split("\t")[8][m
+[32m+[m[32m            by_patient[patient] = by_patient.get(patient, 0) + 1[m
+[32m+[m
+[32m+[m[32m        self.assertIn("Wrote 12 sampled rows from 3 patients", output)[m
+[32m+[m[32m        self.assertEqual(len(data_rows), 12)[m
+[32m+[m[32m        self.assertEqual(by_patient, {"P1": 4, "P2": 4, "P3": 4})[m
+[32m+[m[32m        self.assertIn("##demo_subset_seed=42", sampled)[m
+[32m+[m
+[32m+[m[32m    def test_output_is_deterministic_for_same_seed(self):[m
+[32m+[m[32m        source = ([m
+[32m+[m[32m            "##fileformat=VCFv4.2\n"[m
+[32m+[m[32m            "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tSAMPLE\n"[m
+[32m+[m[32m            + "".join([m
+[32m+[m[32m                f"chr22\t{i}\t.\tA\tG\t50\tPASS\tGENE=G;CSQ=missense_variant;CLNSIG=Benign;AF=0.1\tP{i % 2}\n"[m
+[32m+[m[32m                for i in range(20)[m
+[32m+[m[32m            )[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        first, _ = self._run_sampler(source, max_rows=8, seed=7)[m
+[32m+[m[32m        second, _ = self._run_sampler(source, max_rows=8, seed=7)[m
+[32m+[m
+[32m+[m[32m        self.assertEqual(first, second)[m
+[32m+[m
+[32m+[m
+[32m+[m[32mif __name__ == "__main__":[m
+[32m+[m[32m    unittest.main()[m
+[1mdiff --git a/web/index.html b/web/index.html[m
+[1mindex 9b03f32..1d7ae5d 100644[m
+[1m--- a/web/index.html[m
+[1m+++ b/web/index.html[m
+[36m@@ -187,7 +187,7 @@[m
+       <div class="charts-head">[m
+         <div>[m
+           <h2>Benchmark graphs</h2>[m
+[31m-          <p class="muted">Generated during deployment from the synthetic demo benchmark.</p>[m
+[32m+[m[32m          <p class="muted">Deployment demo: 500 selected 1000 Genomes chr22 samples; query data is capped at 50,000 real carrier-variant rows. Charts use up to 10,000 rows.</p>[m
+         </div>[m
+         <div class="charts-select">[m
+           <label for="benchmark-chart-select">Choose a graph</label>[m
+[36m@@ -207,7 +207,7 @@[m
+       <p class="chart-error" id="benchmark-chart-error" role="alert">This benchmark graph could not be loaded.</p>[m
+     </section>[m
+     <section class="panel summary" id="summary" style="display:none"><h2>Result summary</h2><p id="summary-text"></p><div class="muted" id="summary-source"></div></section>[m
+[31m-    <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. For research claims, use the repeated benchmark scripts instead of this UI. Synthetic demo data only; not a clinical tool.</p>[m
+[32m+[m[32m    <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. Query data is a deterministic subset of public 1000 Genomes chr22 data (500 selected samples, at most 50,000 carrier-variant rows); charts benchmark up to 10,000 of those rows. The skew sweep uses a synthetic workload, and Render timings are illustrative rather than paper results. Not a clinical tool.</p>[m
+   </main>[m
+   <script>[m
+     const $ = (id) => document.getElementById(id);[m
+[36m@@ -221,23 +221,23 @@[m
+     const benchmarkChartDetails = {[m
+       "1_latency_by_query.png": {[m
+         alt: "Bar chart comparing retrieval latency across query families and methods",[m
+[31m-        caption: "Mean retrieval latency by query family; lower is better. The vertical axis is logarithmic.",[m
+[32m+[m[32m        caption: "Mean retrieval latency by query family on up to 10,000 real demo rows; lower is better. Render timings are illustrative; vertical axis is logarithmic.",[m
+       },[m
+       "2_overall_ranking.png": {[m
+         alt: "Bar chart ranking methods by geometric mean retrieval latency",[m
+[31m-        caption: "Overall ranking by geometric-mean latency across seven query families; lower is better.",[m
+[32m+[m[32m        caption: "Overall ranking by geometric-mean latency across seven query families on up to 10,000 real demo rows; Render timings are illustrative.",[m
+       },[m
+       "3_skew_load_balance.png": {[m
+         alt: "Line chart comparing partition load balance under increasing gene-frequency skew",[m
+[31m-        caption: "Partition straggler factor under synthetic gene-frequency skew; 1.0 is ideal balance.",[m
+[32m+[m[32m        caption: "Partition straggler factor under a synthetic gene-frequency workload; 1.0 is ideal balance.",[m
+       },[m
+       "4_modelled_scaling.png": {[m
+         alt: "Line charts showing modelled query latency at different worker counts",[m
+[31m-        caption: "Modelled scaling from measured per-partition task costs; this is not a wall-clock measurement.",[m
+[32m+[m[32m        caption: "Modelled scaling using per-partition costs from the real demo subset; not a wall-clock measurement.",[m
+       },[m
+       "5_throughput.png": {[m
+         alt: "Bar chart comparing mixed-workload queries per second by method",[m
+[31m-        caption: "Queries per second for the benchmark's mixed query workload.",[m
+[32m+[m[32m        caption: "Queries per second for the mixed query workload on up to 10,000 real demo rows; Render timings are illustrative.",[m
+       },[m
+     };[m
+ [m

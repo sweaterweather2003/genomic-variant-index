@@ -1,0 +1,7 @@
+method,threads,queries,seconds,qps
+"Full scan",1,1760,2.4459,719.6
+"B+Tree (gene,pos)",1,1760,1.0693,1645.9
+"LSM-Tree (gene,pos)",1,1760,1.0529,1671.6
+"Multi-index + bitmap AND",1,1760,0.4854,3626.2
+"Parallel hash-partition (skew-unaware)",1,1760,0.0529,33294.1
+"PROPOSED: parallel skew-aware multi-attr",1,1760,0.0659,26701.8

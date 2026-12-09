@@ -1,0 +1,43 @@
+query_set,description,method,n_queries,avg_result_rows,mean_us,p50_us,p95_us
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","Full scan",50,59985.4,1035.43,1020.84,1108.50
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","B+Tree (gene,pos)",50,59985.4,406.22,266.11,882.40
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","LSM-Tree (gene,pos)",50,59985.4,288.27,180.64,624.45
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","Multi-index + bitmap AND",50,59985.4,524.45,428.47,974.35
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","Parallel hash-partition (skew-unaware)",50,59985.4,146.95,100.60,301.96
+A_heavy_gene,"all variants of one of the 5 most mutated genes (huge result)","PROPOSED: parallel skew-aware multi-attr",50,59985.4,147.01,100.38,301.51
+B_tail_gene,"all variants of a rarely mutated gene (small result)","Full scan",200,187.1,1012.04,957.21,1490.68
+B_tail_gene,"all variants of a rarely mutated gene (small result)","B+Tree (gene,pos)",200,187.1,0.78,0.49,2.42
+B_tail_gene,"all variants of a rarely mutated gene (small result)","LSM-Tree (gene,pos)",200,187.1,0.94,0.67,2.39
+B_tail_gene,"all variants of a rarely mutated gene (small result)","Multi-index + bitmap AND",200,187.1,15.87,15.36,21.49
+B_tail_gene,"all variants of a rarely mutated gene (small result)","Parallel hash-partition (skew-unaware)",200,187.1,0.53,0.40,1.23
+B_tail_gene,"all variants of a rarely mutated gene (small result)","PROPOSED: parallel skew-aware multi-attr",200,187.1,0.54,0.41,1.37
+C_heavy_region,"10% position window inside a top-5 gene","Full scan",100,5116.6,1212.66,1118.00,1695.14
+C_heavy_region,"10% position window inside a top-5 gene","B+Tree (gene,pos)",100,5116.6,25.99,17.73,91.01
+C_heavy_region,"10% position window inside a top-5 gene","LSM-Tree (gene,pos)",100,5116.6,20.48,14.93,64.07
+C_heavy_region,"10% position window inside a top-5 gene","Multi-index + bitmap AND",100,5116.6,72.60,60.98,163.43
+C_heavy_region,"10% position window inside a top-5 gene","Parallel hash-partition (skew-unaware)",100,5116.6,12.75,8.98,43.37
+C_heavy_region,"10% position window inside a top-5 gene","PROPOSED: parallel skew-aware multi-attr",100,5116.6,12.35,8.67,42.10
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","Full scan",100,1331.3,1078.45,1047.74,1201.16
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","B+Tree (gene,pos)",100,1331.3,173.10,77.68,713.89
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","LSM-Tree (gene,pos)",100,1331.3,137.79,68.31,564.15
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","Multi-index + bitmap AND",100,1331.3,911.84,832.29,1382.88
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","Parallel hash-partition (skew-unaware)",100,1331.3,6.87,3.18,29.06
+D_gene+multi_attr,"top-10 gene AND loss-of-function AND (likely)pathogenic AND AF<1%","PROPOSED: parallel skew-aware multi-attr",100,1331.3,6.86,3.36,28.12
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","Full scan",30,14074.0,3464.24,2481.27,5839.73
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","B+Tree (gene,pos)",30,14074.0,3316.22,2434.19,5840.30
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","LSM-Tree (gene,pos)",30,14074.0,3441.31,2412.73,6166.82
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","Multi-index + bitmap AND",30,14074.0,1043.80,783.84,1753.52
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","Parallel hash-partition (skew-unaware)",30,14074.0,230.35,240.86,278.47
+E_cohort_multi_attr,"genome-wide: consequence AND significance AND AF<1% (no gene given)","PROPOSED: parallel skew-aware multi-attr",30,14074.0,239.55,253.27,279.50
+F_patient,"all variants of one patient","Full scan",200,481.2,1767.17,1679.72,2856.05
+F_patient,"all variants of one patient","B+Tree (gene,pos)",200,481.2,1576.92,1497.79,2312.37
+F_patient,"all variants of one patient","LSM-Tree (gene,pos)",200,481.2,1510.40,1470.98,1738.13
+F_patient,"all variants of one patient","Multi-index + bitmap AND",200,481.2,13.68,14.06,16.80
+F_patient,"all variants of one patient","Parallel hash-partition (skew-unaware)",200,481.2,1.97,1.68,3.66
+F_patient,"all variants of one patient","PROPOSED: parallel skew-aware multi-attr",200,481.2,3.46,3.07,5.56
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","Full scan",200,17.4,1093.95,1052.05,1489.93
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","B+Tree (gene,pos)",200,17.4,246.66,116.31,851.25
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","LSM-Tree (gene,pos)",200,17.4,180.91,88.79,622.31
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","Multi-index + bitmap AND",200,17.4,106.13,52.42,391.87
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","Parallel hash-partition (skew-unaware)",200,17.4,0.17,0.16,0.25
+G_gene+patient,"top-10 gene AND one patient ("does patient X carry variants in gene Y?")","PROPOSED: parallel skew-aware multi-attr",200,17.4,0.22,0.16,0.52

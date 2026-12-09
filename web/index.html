@@ -187,7 +187,7 @@
       <div class="charts-head">
         <div>
           <h2>Benchmark graphs</h2>
-          <p class="muted">Generated during deployment from the synthetic demo benchmark.</p>
+          <p class="muted">Deployment demo: 500 selected 1000 Genomes chr22 samples; query data is capped at 50,000 real carrier-variant rows. Charts use up to 10,000 rows.</p>
         </div>
         <div class="charts-select">
           <label for="benchmark-chart-select">Choose a graph</label>
@@ -207,7 +207,7 @@
       <p class="chart-error" id="benchmark-chart-error" role="alert">This benchmark graph could not be loaded.</p>
     </section>
     <section class="panel summary" id="summary" style="display:none"><h2>Result summary</h2><p id="summary-text"></p><div class="muted" id="summary-source"></div></section>
-    <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. For research claims, use the repeated benchmark scripts instead of this UI. Synthetic demo data only; not a clinical tool.</p>
+    <p class="footnote"><strong>Measurement protocol:</strong> one warm-up, then five full-match timings in randomized serial order. First-50 rows and consequence/significance/patient aggregates are fetched in a separate untimed full scan. Method time excludes parsing, WebSocket/network, and rendering. Slow-motion is a scaled replay, not execution time. Query data is a deterministic subset of public 1000 Genomes chr22 data (500 selected samples, at most 50,000 carrier-variant rows); charts benchmark up to 10,000 of those rows. The skew sweep uses a synthetic workload, and Render timings are illustrative rather than paper results. Not a clinical tool.</p>
   </main>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -221,23 +221,23 @@
     const benchmarkChartDetails = {
       "1_latency_by_query.png": {
         alt: "Bar chart comparing retrieval latency across query families and methods",
-        caption: "Mean retrieval latency by query family; lower is better. The vertical axis is logarithmic.",
+        caption: "Mean retrieval latency by query family on up to 10,000 real demo rows; lower is better. Render timings are illustrative; vertical axis is logarithmic.",
       },
       "2_overall_ranking.png": {
         alt: "Bar chart ranking methods by geometric mean retrieval latency",
-        caption: "Overall ranking by geometric-mean latency across seven query families; lower is better.",
+        caption: "Overall ranking by geometric-mean latency across seven query families on up to 10,000 real demo rows; Render timings are illustrative.",
       },
       "3_skew_load_balance.png": {
         alt: "Line chart comparing partition load balance under increasing gene-frequency skew",
-        caption: "Partition straggler factor under synthetic gene-frequency skew; 1.0 is ideal balance.",
+        caption: "Partition straggler factor under a synthetic gene-frequency workload; 1.0 is ideal balance.",
       },
       "4_modelled_scaling.png": {
         alt: "Line charts showing modelled query latency at different worker counts",
-        caption: "Modelled scaling from measured per-partition task costs; this is not a wall-clock measurement.",
+        caption: "Modelled scaling using per-partition costs from the real demo subset; not a wall-clock measurement.",
       },
       "5_throughput.png": {
         alt: "Bar chart comparing mixed-workload queries per second by method",
-        caption: "Queries per second for the benchmark's mixed query workload.",
+        caption: "Queries per second for the mixed query workload on up to 10,000 real demo rows; Render timings are illustrative.",
       },
     };
 

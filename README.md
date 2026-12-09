@@ -43,7 +43,7 @@ genomic-variant-index/
 │   └── run_all.sh            one-shot pipeline
 ├── tests/                    partition bound, B+Tree equivalence, routing, VCF flattening
 ├── web/                      FastAPI/WebSocket API, grounded parser, responsive comparison UI
-├── Dockerfile                self-contained synthetic-data web service image
+├── Dockerfile                web service image with a real, sampled 1000 Genomes chr22 dataset
 ├── docs/RESEARCH_PAPERS.md   reading list + where to get the papers
 ├── data/                     generated VCF (not committed)
 ├── results/                  CSVs, summary.md, figures/*.png  (from the run reported below)
@@ -90,9 +90,12 @@ over WebSocket. The UI can auto-select the fastest existing baseline, choose a p
 Queries are warmed once, then each method is timed five times in randomized serial order; row details and full-result
 aggregates are collected in a separate untimed pass. The local rule-based natural-language parser works without a key;
 set `OLLAMA_URL` and `OLLAMA_MODEL` to use an Ollama model for structured-query parsing and grounded result phrasing.
-The demo uses 50,000 generated rows. The UI also includes a benchmark-graph selector. During the Docker image build,
-the benchmark uses the first 10,000 rows of that synthetic VCF to generate charts, while the web service still receives
-the full 50,000-row demo dataset. The modelled-scaling graph is a scheduling model, not a measured wall-clock scaling result.
+The local demo can use generated data, but the Render image prepares a deterministic subset of public 1000 Genomes
+high-coverage chr22 data: 500 selected samples (seed 42), annotated with SnpEff GRCh38.p14 and ClinVar, then capped at
+50,000 carrier-variant rows with balanced per-sample representation. The web service queries that capped real-data file.
+Deployment charts are benchmarked using at most the first 10,000 rows of that file. The skew-sweep graph uses a synthetic
+workload, and the modelled-scaling graph is a scheduling model rather than a wall-clock measurement. Render timings are
+illustrative, not paper results.
 
 Run locally where GCC and Python 3 are installed:
 ```bash
@@ -113,8 +116,10 @@ local charts may reflect that file rather than the 50,000-row web-demo VCF.
 Deploy to Render:
 1. Push the repository to a GitHub repository you control.
 2. In Render, choose **New → Blueprint**, select that repository, and deploy its `render.yaml` configuration.
-   Render builds the Docker image, which compiles the worker, generates a fresh synthetic demo dataset, benchmarks
-   10,000 rows to create the graph images, and includes those images and the full demo dataset in the web service.
+   Render builds the Docker image, downloads the public chr22 and ClinVar files plus SnpEff GRCh38.p14, prepares the
+   500-sample subset, and generates benchmark charts. This adds substantial build time and memory/disk use; a Free-plan
+   build may time out or run out of resources. The final service image contains the capped 50,000-row subset and charts,
+   not the raw VCF or annotation database.
 3. Open the Render service URL. The service health endpoint is `/healthz`.
 
 To try the same container locally, install Docker Desktop and run:
@@ -126,8 +131,8 @@ docker run --rm -p 10000:10000 genomic-variant-index-demo
 For local Ollama parsing and result phrasing, start Ollama and configure `OLLAMA_URL` and `OLLAMA_MODEL` before `make web`.
 Without those variables the structured form and local parser work normally. The generated answer is grounded in the
 engine's full-result aggregates plus the displayed rows; it does not consult an external genomic knowledge/vector store.
-Such a knowledge RAG layer is a separate optional feature, not part of the index timing comparison. Use synthetic data
-for public deployments—never put identifiable genomic or patient data in a public demo.
+Such a knowledge RAG layer is a separate optional feature, not part of the index timing comparison. Only use public or
+appropriately de-identified genomic data in public deployments.
 
 ## 2a. Running in VS Code (Windows / macOS / Linux)
 
@@ -149,7 +154,8 @@ Numbers will differ a little from the tables below on your machine (different CP
 ```bash
 # Requires bcftools (with +fill-tags), bgzip, Java, a matching SnpEff database,
 # and an indexed ClinVar VCF for the same genome build.
-CLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.105 SNPEFF_JAR=/path/snpEff.jar \
+CLINVAR_VCF=/path/clinvar.vcf.gz SNPEFF_DB=GRCh38.p14 \
+  SNPEFF_JAR=/path/snpEff.jar SNPEFF_CONFIG=/path/snpEff.config \
   bash scripts/prepare_real_data.sh [input.vcf[.gz]] [output-dir]
 ./build/bench --vcf data/real/real_flat.vcf
 ```

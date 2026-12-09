@@ -1,0 +1,7 @@
+method,build_ms,index_mb,clustered_data_copy_mb,detail
+"Full scan",0.0,0.00,0.00,
+"B+Tree (gene,pos)",323.2,18.19,0.00,
+"LSM-Tree (gene,pos)",351.9,12.63,0.00,runs=6
+"Multi-index + bitmap AND",603.5,92.40,0.00,
+"Parallel hash-partition (skew-unaware)",281.3,28.52,24.00,partitions=8
+"PROPOSED: parallel skew-aware multi-attr",647.6,28.56,24.00,partitions=32

@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug bench (100k rows, verify only)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/bench_debug",
+      "windows": { "program": "${workspaceFolder}/build/bench_debug.exe" },
+      "args": ["--vcf", "data/variants.vcf", "--max-rows", "100000", "--threads", "2", "--verify-only"],
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "preLaunchTask": "1b. Build (debug)",
+      "setupCommands": [{ "text": "-enable-pretty-printing", "ignoreFailures": true }]
+    }
+  ]
+}
