@@ -43,7 +43,7 @@ genomic-variant-index/
 │   └── run_all.sh            one-shot pipeline
 ├── tests/                    partition bound, B+Tree equivalence, routing, VCF flattening
 ├── web/                      FastAPI/WebSocket API, grounded parser, responsive comparison UI
-├── Dockerfile                web service image with a real, sampled 1000 Genomes chr22 dataset
+├── Dockerfile                self-contained synthetic-data web service image
 ├── docs/RESEARCH_PAPERS.md   reading list + where to get the papers
 ├── data/                     generated VCF (not committed)
 ├── results/                  CSVs, summary.md, figures/*.png  (from the run reported below)
@@ -90,12 +90,10 @@ over WebSocket. The UI can auto-select the fastest existing baseline, choose a p
 Queries are warmed once, then each method is timed five times in randomized serial order; row details and full-result
 aggregates are collected in a separate untimed pass. The local rule-based natural-language parser works without a key;
 set `OLLAMA_URL` and `OLLAMA_MODEL` to use an Ollama model for structured-query parsing and grounded result phrasing.
-The local demo can use generated data, but the Render image prepares a deterministic subset of public 1000 Genomes
-high-coverage chr22 data: 500 selected samples (seed 42), annotated with SnpEff GRCh38.p14 and ClinVar, then capped at
-50,000 carrier-variant rows with balanced per-sample representation. The web service queries that capped real-data file.
-Deployment charts are benchmarked using at most the first 10,000 rows of that file. The skew-sweep graph uses a synthetic
-workload, and the modelled-scaling graph is a scheduling model rather than a wall-clock measurement. Render timings are
-illustrative, not paper results.
+The Render demo uses 50,000 generated rows representing 500 simulated patients and 256 synthetic genes. During the
+Docker image build, the benchmark uses the first 10,000 rows of that synthetic VCF to generate charts, while the web
+service receives the full 50,000-row demo dataset. The modelled-scaling graph is a scheduling model, not a measured
+wall-clock scaling result. This hosted demo data is separate from any real dataset sampled and analyzed for the paper.
 
 Run locally where GCC and Python 3 are installed:
 ```bash
@@ -116,10 +114,8 @@ local charts may reflect that file rather than the 50,000-row web-demo VCF.
 Deploy to Render:
 1. Push the repository to a GitHub repository you control.
 2. In Render, choose **New → Blueprint**, select that repository, and deploy its `render.yaml` configuration.
-   Render builds the Docker image, downloads the public chr22 and ClinVar files plus SnpEff GRCh38.p14, prepares the
-   500-sample subset, and generates benchmark charts. This adds substantial build time and memory/disk use; a Free-plan
-   build may time out or run out of resources. The final service image contains the capped 50,000-row subset and charts,
-   not the raw VCF or annotation database.
+   Render builds the Docker image, which compiles the worker, generates a fresh synthetic demo dataset, benchmarks
+   10,000 rows to create the graph images, and includes those images and the full demo dataset in the web service.
 3. Open the Render service URL. The service health endpoint is `/healthz`.
 
 To try the same container locally, install Docker Desktop and run:
